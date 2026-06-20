@@ -17,6 +17,7 @@ import com.guilherme.kmcerto.ui.theme.KmCertoTheme
 import com.guilherme.kmcerto.veiculo.VeiculoScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import com.guilherme.kmcerto.abastecimento.HistoricoAbastecimentoScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,7 +83,9 @@ class MainActivity : ComponentActivity() {
                             VeiculoScreen(
                                 veiculo = veiculo,
                                 tokenManager = tokenManager,
-                                onBack = { navController.popBackStack() }
+                                onBack = { navController.popBackStack() },
+                                onAbastecimento = { navController.navigate("abastecimento") },
+                                onVerHistorico = { navController.navigate("historico_abastecimento") } // CORRIGIDO: Agora o clique do botão abre a tela de histórico!
                             )
                         }
                     }
@@ -94,6 +97,16 @@ class MainActivity : ComponentActivity() {
                                 tokenManager = tokenManager,
                                 onBack = { navController.popBackStack() },
                                 onSuccess = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable("historico_abastecimento") {
+                        veiculoSelecionado?.let { veiculo ->
+                            HistoricoAbastecimentoScreen(
+                                veiculo = veiculo,
+                                tokenManager = tokenManager,
+                                onBack = { navController.popBackStack() }
                             )
                         }
                     }

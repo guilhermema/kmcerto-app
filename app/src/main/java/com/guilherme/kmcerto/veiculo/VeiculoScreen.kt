@@ -33,7 +33,8 @@ fun VeiculoScreen(
     veiculo: Veiculo,
     tokenManager: TokenManager,
     onBack: () -> Unit,
-    onAbastecimento: () -> Unit = {}
+    onAbastecimento: () -> Unit = {},
+    onVerHistorico: () -> Unit = {} // ADICIONADO: Parâmetro para navegar para o histórico
 ) {
     var manutencoes by remember { mutableStateOf<List<Manutencao>>(emptyList()) }
     var carregando by remember { mutableStateOf(true) }
@@ -105,7 +106,21 @@ fun VeiculoScreen(
                 ) {
                     Text("+ Registrar Abastecimento", color = KmRed, fontWeight = FontWeight.Bold)
                 }
+            }
+
+            // ADICIONADO: Botão para abrir o histórico de abastecimentos combinando com seu layout
+            item {
                 Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onVerHistorico,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2A2A)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = KmRed),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Ver Histórico de Abastecimentos", fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
             item {
