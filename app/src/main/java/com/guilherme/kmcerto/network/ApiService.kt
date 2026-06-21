@@ -24,11 +24,12 @@ interface ApiService {
         @Body request: VeiculoRequest
     ): Response<MensagemResponse>
 
+    // ATUALIZADO: Tipo de retorno alterado para ManutencaoResponse para carregar o somatório total
     @GET("veiculos/{id}/manutencoes")
     suspend fun getManutencoes(
         @Header("Authorization") token: String,
         @Path("id") veiculoId: String
-    ): Response<List<Manutencao>>
+    ): Response<ManutencaoResponse>
 
     @GET("veiculos/{id}/abastecimentos")
     suspend fun getAbastecimentos(

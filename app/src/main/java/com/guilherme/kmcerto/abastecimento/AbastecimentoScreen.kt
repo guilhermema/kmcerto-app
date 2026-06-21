@@ -52,13 +52,25 @@ fun AbastecimentoScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Novo Abastecimento", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("${veiculo.marca} ${veiculo.modelo}", color = Color.Gray, fontSize = 12.sp)
+                        Text(
+                            "Novo Abastecimento",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "${veiculo.marca} ${veiculo.modelo}",
+                            color = Color.Gray,
+                            fontSize = 12.sp
+                        )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = Color.White)
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Voltar",
+                            tint = Color.White
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF111111))
@@ -107,7 +119,10 @@ fun AbastecimentoScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = litros,
                     onValueChange = { litros = it },
@@ -158,11 +173,11 @@ fun AbastecimentoScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Card resultado calculado
+            // Card resultado calculado - CORRIGIDO com tratamento de string para ponto fluído em tempo real
             if (litros.isNotEmpty() && valor.isNotEmpty() && km.isNotEmpty()) {
-                val litrosVal = litros.toDoubleOrNull() ?: 0.0
-                val valorVal = valor.toDoubleOrNull() ?: 0.0
-                val kmVal = km.toDoubleOrNull() ?: 0.0
+                val litrosVal = litros.replace(",", ".").toDoubleOrNull() ?: 0.0
+                val valorVal = valor.replace(",", ".").toDoubleOrNull() ?: 0.0
+                val kmVal = km.replace(",", ".").toDoubleOrNull() ?: 0.0
                 val precoLitro = if (litrosVal > 0) valorVal / litrosVal else 0.0
 
                 Card(
@@ -213,8 +228,10 @@ fun AbastecimentoScreen(
 
             Button(
                 onClick = {
-                    if (km.isBlank() || litros.isBlank() || valor.isBlank()) {
-                        erro = "Preencha todos os campos."
+                    val kmLimpo = km.replace(",", ".").toDoubleOrNull() ?: 0.0
+
+                    if (kmLimpo <= veiculo.km_atual) {
+                        erro = "O KM digitado deve ser maior que o KM atual do veículo (${veiculo.km_atual.toInt()} km)."
                         return@Button
                     }
                     carregando = true
@@ -222,24 +239,37 @@ fun AbastecimentoScreen(
                     scope.launch {
                         try {
                             val token = tokenManager.token.first() ?: ""
+
+                            // Converte trocando vírgulas por pontos para evitar quebras
+                            val kmLimpo = km.replace(",", ".").toDoubleOrNull()
+                            val litrosLimpo = litros.replace(",", ".").toDoubleOrNull()
+                            val valorLimpo = valor.replace(",", ".").toDoubleOrNull()
+
+                            // CORRIGIDO: Variáveis todas no singular batendo com a checagem
+                            if (kmLimpo == null || litrosLimpo == null || valorLimpo == null) {
+                                erro = "Formato de número inválido. Use pontos ou vírgulas."
+                                carregando = false
+                                return@launch
+                            }
+
                             val response = RetrofitClient.api.criarAbastecimento(
                                 "Bearer $token",
                                 veiculo.id,
                                 AbastecimentoRequest(
                                     data = hoje,
-                                    km_no_abastecimento = km.toDouble(),
-                                    litros = litros.toDouble(),
-                                    valor_pago = valor.toDouble(),
+                                    km_no_abastecimento = kmLimpo!!, // CORRIGIDO: !! garante ao Kotlin que o valor não é nulo
+                                    litros = litrosLimpo!!,
+                                    valor_pago = valorLimpo!!,
                                     tipo_combustivel = tipoCombustivel
                                 )
                             )
                             if (response.isSuccessful) {
                                 onSuccess()
                             } else {
-                                erro = "Erro ao registrar abastecimento."
+                                erro = "Erro na API: ${response.code()} - Não foi possível registrar."
                             }
                         } catch (e: Exception) {
-                            erro = "Erro de conexão."
+                            erro = "Erro interno: ${e.localizedMessage ?: "Falha ao processar os dados."}"
                         }
                         carregando = false
                     }
@@ -257,4 +287,5 @@ fun AbastecimentoScreen(
             }
         }
     }
+
 }

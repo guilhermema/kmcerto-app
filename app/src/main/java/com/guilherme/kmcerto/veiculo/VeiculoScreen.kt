@@ -37,6 +37,7 @@ fun VeiculoScreen(
     onVerHistorico: () -> Unit = {} // ADICIONADO: Parâmetro para navegar para o histórico
 ) {
     var manutencoes by remember { mutableStateOf<List<Manutencao>>(emptyList()) }
+    var totalGasto by remember { mutableStateOf(0.0) }
     var carregando by remember { mutableStateOf(true) }
     var showAddManutencao by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -46,11 +47,17 @@ fun VeiculoScreen(
             try {
                 val token = tokenManager.token.first() ?: ""
                 val response = RetrofitClient.api.getManutencoes("Bearer $token", veiculo.id)
-                if (response.isSuccessful) manutencoes = response.body() ?: emptyList()
+                if (response.isSuccessful) {
+                    val dados = response.body()
+                    // CORRIGIDO: Extrai a lista de manutencoes e o total do objeto de resposta
+                    manutencoes = dados?.manutencoes ?: emptyList()
+                    totalGasto = dados?.totalGasto ?: 0.0
+                }
             } catch (e: Exception) { }
             carregando = false
         }
     }
+
 
     LaunchedEffect(Unit) { carregarManutencoes() }
 
@@ -246,6 +253,19 @@ fun AddManutencaoDialog(
 }
 
 @Composable
+// COLE ESTE BLOCO EXATAMENTE NO FINAL DO ARQUIVO VEICULOSCREEN.KT
+
+fun formatarDataIsoVeiculo(dataCrua: String): String {
+    return try {
+        val apenasData = dataCrua.take(10)
+        val partes = apenasData.split("-")
+        "${partes[2]}/${partes[1]}/${partes[0]}"
+    } catch (e: Exception) {
+        dataCrua
+    }
+}
+
+@Composable
 fun ManutencaoCard(manutencao: Manutencao) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -259,9 +279,23 @@ fun ManutencaoCard(manutencao: Manutencao) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(manutencao.tipo_servico, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(manutencao.data, color = Color.Gray, fontSize = 12.sp)
+
+                // DATA CORRIGIDA: Agora exibe no formato DD/MM/AAAA sem o fuso horário
+                Text(formatarDataIsoVeiculo(manutencao.data), color = Color.Gray, fontSize = 12.sp)
+
                 if (!manutencao.oficina.isNullOrEmpty()) {
                     Text(manutencao.oficina, color = Color.Gray, fontSize = 12.sp)
+                }
+
+                // ADICIONADO: Exibe a observação da manutenção se ela existir
+                if (!manutencao.observacoes.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Obs: ${manutencao.observacoes}",
+                        color = Color.LightGray,
+                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
             Text("R$ ${String.format("%.2f", manutencao.custo)}", color = KmRed, fontWeight = FontWeight.Bold, fontSize = 15.sp)

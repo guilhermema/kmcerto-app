@@ -1,94 +1,196 @@
 package com.guilherme.kmcerto.abastecimento
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.guilherme.kmcerto.login.KmBlack
+import com.guilherme.kmcerto.login.KmRed
+import com.guilherme.kmcerto.model.Abastecimento
 import com.guilherme.kmcerto.model.Veiculo
+import com.guilherme.kmcerto.network.RetrofitClient
 import com.guilherme.kmcerto.network.TokenManager
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-data class RegistroAbastecimento(
-    val id: String,
-    val data: String,
-    val km: Double,
-    val litros: Double,
-    val valor: Double,
-    val combustivel: String,
-    val consumo: String?,
-    val custoKm: String?
-)
+// Função Utilitária colocada no topo do arquivo para garantir escopo global
+fun formatarDataIso(dataCrua: String): String {
+    return try {
+        val apenasData = dataCrua.take(10)
+        val partes = apenasData.split("-")
+        "${partes[2]}/${partes[1]}/${partes[0]}"
+    } catch (e: Exception) {
+        dataCrua
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoricoAbastecimentoScreen(
     veiculo: Veiculo,
-    tokenManager: TokenManager, // Mantido para não quebrar a chamada na MainActivity
+    tokenManager: TokenManager,
     onBack: () -> Unit
 ) {
-    // Dados de exemplo baseados nos testes reais do seu banco
-    val listaMockada = listOf(
-        RegistroAbastecimento("039da3f1", "2026-06-20", 1100.0, 10.0, 60.0, "GASOLINA", "10.000", "0.6000"),
-        RegistroAbastecimento("285d833f", "2026-06-20", 1000.0, 10.0, 60.0, "GASOLINA", null, null)
-    )
+    var abastecimentos by remember { mutableStateOf<List<Abastecimento>>(emptyList()) }
+    var carregando by remember { mutableStateOf(true) }
+    var erro by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    fun carregarDadosReais() {
+        scope.launch {
+            try {
+                val token = tokenManager.token.first() ?: ""
+                val response = RetrofitClient.api.getAbastecimentos("Bearer $token", veiculo.id)
+                if (response.isSuccessful) {
+                    abastecimentos = response.body() ?: emptyList()
+                } else {
+                    erro = "Erro ao carregar histórico da API."
+                }
+            } catch (e: Exception) {
+                erro = "Falha na conexão com o servidor."
+            }
+            carregando = false
+        }
+    }
+
+    LaunchedEffect(veiculo.id) {
+        carregarDadosReais()
+    }
 
     Scaffold(
+        containerColor = KmBlack,
         topBar = {
             TopAppBar(
-                title = { Text("Histórico - ${veiculo.modelo}") },
+                title = {
+                    Text(
+                        text = "Histórico — ${veiculo.modelo.uppercase()}",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar"
+                            contentDescription = "Voltar",
+                            tint = Color.White
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF111111))
             )
         }
     ) { paddingValues ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .background(KmBlack)
         ) {
-            items(listaMockada) { registro ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            if (carregando) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = KmRed
+                )
+            } else if (erro.isNotEmpty()) {
+                Text(
+                    text = erro,
+                    color = KmRed,
+                    modifier = Modifier.align(Alignment.Center),
+                    fontWeight = FontWeight.Medium
+                )
+            } else if (abastecimentos.isEmpty()) {
+                Text(
+                    text = "Nenhum abastecimento para este veículo.",
+                    color = Color.Gray,
+                    modifier = Modifier.align(Alignment.Center),
+                    fontSize = 14.sp
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = "Data: ${registro.data}", style = MaterialTheme.typography.titleMedium)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "KM Atual: ${registro.km} km")
-                        Text(text = "Quantidade: ${registro.litros} Litros")
-                        Text(text = "Valor Pago: R$ ${registro.valor}")
-                        Text(text = "Combustível: ${registro.combustivel}")
+                    items(abastecimentos) { item ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    // CORRIGIDO: Chamada da função de formatação totalmente estruturada
+                                    Text(
+                                        text = "Data: ${formatarDataIso(item.data)}",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    )
+                                    Text(
+                                        text = item.tipo_combustivel,
+                                        color = KmRed,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+                                }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-                        if (registro.consumo != null) {
-                            Text(
-                                text = "Consumo Médio: ${registro.consumo} km/l",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "Custo por KM: R$ ${registro.custoKm}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                        } else {
-                            Text(
-                                text = "Consumo: (Primeiro abastecimento do veículo)",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.outline
-                            )
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color(0xFF2D2D2D))
+
+                                Text(text = "KM no Abastecimento: ${item.km_no_abastecimento.toInt()} km", color = Color.LightGray, fontSize = 13.sp)
+                                Text(text = "Quantidade Injetada: ${item.litros} Litros", color = Color.LightGray, fontSize = 13.sp)
+                                Text(text = "Valor Total Pago: R$ ${String.format("%.2f", item.valor_pago)}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+
+                                if (item.consumo_calculado != null && item.consumo_calculado > 0) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column {
+                                            Text(text = "MÉDIA DE CONSUMO", fontSize = 9.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+                                            Text(
+                                                text = "${String.format("%.2f", item.consumo_calculado)} km/l",
+                                                color = Color(0xFF64B5F6),
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 16.sp
+                                            )
+                                        }
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text(text = "CUSTO POR KM", fontSize = 9.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+                                            Text(
+                                                text = "R$ ${String.format("%.2f", item.custo_por_km)}",
+                                                color = Color.LightGray,
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 14.sp
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "Consumo: (Primeiro abastecimento registrado)",
+                                        color = Color.Gray,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
                         }
                     }
                 }

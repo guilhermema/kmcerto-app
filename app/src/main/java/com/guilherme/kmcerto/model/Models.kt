@@ -97,3 +97,8 @@ data class ManutencaoRequest(
     val oficina: String? = null,
     val observacoes: String? = null
 )
+
+data class ManutencaoResponse(
+    val manutencoes: List<Manutencao>,
+    val totalGasto: Double
+)
