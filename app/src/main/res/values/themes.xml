@@ -1,4 +1,11 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.KmCerto" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.KmCerto" parent="android:Theme.NoTitleBar.Fullscreen">
+        <!-- Cor de fundo da janela antes do Jetpack Compose carregar -->
+        <item name="android:windowBackground">@color/km_black</item>
+        <item name="android:statusBarColor">@color/km_black</item>
+
+        <!-- Força o ícone nativo do Android 12+ a usar o nosso vetor invisível -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+    </style>
 </resources>

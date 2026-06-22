@@ -92,14 +92,36 @@ fun VeiculoScreen(
             modifier = Modifier.fillMaxSize().padding(padding).background(KmBlack)
         ) {
             item {
-                Card(
+                // Linha horizontal para colocar os dois cards principais lado a lado com design premium
+                Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = KmRed),
-                    shape = RoundedCornerShape(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("QUILOMETRAGEM ATUAL", fontSize = 11.sp, color = Color.White)
-                        Text("${veiculo.km_atual.toInt()} km", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    // Card 1: Quilometragem Atual
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), // Cinza escuro discreto
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("QUILOMETRAGEM", fontSize = 10.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("${veiculo.km_atual.toInt()} km", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
+
+                    // Card 2: Gasto Total Acumulado (ADICIONADO)
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        colors = CardDefaults.cardColors(containerColor = KmRed), // Vermelho destaque do app
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("TOTAL EM CUSTOS", fontSize = 10.sp, color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            // Exibe a variável totalGasto atualizada em tempo real pela sua API
+                            Text("R$ ${String.format("%.2f", totalGasto)}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
                     }
                 }
             }

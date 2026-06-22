@@ -8,6 +8,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.guilherme.kmcerto.abastecimento.AbastecimentoScreen
+import com.guilherme.kmcerto.abastecimento.HistoricoAbastecimentoScreen
+import com.guilherme.kmcerto.components.SplashScreen // Import da nova Splash
 import com.guilherme.kmcerto.dashboard.DashboardScreen
 import com.guilherme.kmcerto.login.LoginScreen
 import com.guilherme.kmcerto.login.RegistroScreen
@@ -15,9 +17,6 @@ import com.guilherme.kmcerto.model.Veiculo
 import com.guilherme.kmcerto.network.TokenManager
 import com.guilherme.kmcerto.ui.theme.KmCertoTheme
 import com.guilherme.kmcerto.veiculo.VeiculoScreen
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import com.guilherme.kmcerto.abastecimento.HistoricoAbastecimentoScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,16 +24,29 @@ class MainActivity : ComponentActivity() {
 
         val tokenManager = TokenManager(applicationContext)
 
-        // Verifica se já tem token salvo para decidir tela inicial
-        val tokenSalvo = runBlocking { tokenManager.token.first() }
-        val telaInicial = if (!tokenSalvo.isNullOrEmpty()) "dashboard" else "login"
-
         setContent {
             KmCertoTheme {
                 val navController = rememberNavController()
                 var veiculoSelecionado by remember { mutableStateOf<Veiculo?>(null) }
 
-                NavHost(navController = navController, startDestination = telaInicial) {
+                // O startDestination agora inicia estritamente na Splash Screen
+                NavHost(navController = navController, startDestination = "splash") {
+
+                    composable("splash") {
+                        SplashScreen(
+                            tokenManager = tokenManager,
+                            onNavigateToLogin = {
+                                navController.navigate("login") {
+                                    popUpTo("splash") { inclusive = true } // Remove a splash da pilha
+                                }
+                            },
+                            onNavigateToDashboard = {
+                                navController.navigate("dashboard") {
+                                    popUpTo("splash") { inclusive = true } // Remove a splash da pilha
+                                }
+                            }
+                        )
+                    }
 
                     composable("login") {
                         LoginScreen(
@@ -85,7 +97,7 @@ class MainActivity : ComponentActivity() {
                                 tokenManager = tokenManager,
                                 onBack = { navController.popBackStack() },
                                 onAbastecimento = { navController.navigate("abastecimento") },
-                                onVerHistorico = { navController.navigate("historico_abastecimento") } // CORRIGIDO: Agora o clique do botão abre a tela de histórico!
+                                onVerHistorico = { navController.navigate("historico_abastecimento") }
                             )
                         }
                     }
