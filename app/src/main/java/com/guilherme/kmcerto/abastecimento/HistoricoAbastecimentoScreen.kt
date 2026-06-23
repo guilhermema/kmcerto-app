@@ -24,8 +24,8 @@ import com.guilherme.kmcerto.network.TokenManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-// Função Utilitária colocada no topo do arquivo para garantir escopo global
-fun formatarDataIso(dataCrua: String): String {
+fun formatarDataIso(dataCrua: String?): String {
+    if (dataCrua.isNullOrEmpty()) return "--/--/----"
     return try {
         val apenasData = dataCrua.take(10)
         val partes = apenasData.split("-")
@@ -136,7 +136,6 @@ fun HistoricoAbastecimentoScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    // CORRIGIDO: Chamada da função de formatação totalmente estruturada
                                     Text(
                                         text = "Data: ${formatarDataIso(item.data)}",
                                         color = Color.White,
@@ -144,7 +143,7 @@ fun HistoricoAbastecimentoScreen(
                                         fontSize = 15.sp
                                     )
                                     Text(
-                                        text = item.tipo_combustivel,
+                                        text = item.tipo_combustivel ?: "Não Informado",
                                         color = KmRed,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp
@@ -153,11 +152,17 @@ fun HistoricoAbastecimentoScreen(
 
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color(0xFF2D2D2D))
 
-                                Text(text = "KM no Abastecimento: ${item.km_no_abastecimento.toInt()} km", color = Color.LightGray, fontSize = 13.sp)
-                                Text(text = "Quantidade Injetada: ${item.litros} Litros", color = Color.LightGray, fontSize = 13.sp)
-                                Text(text = "Valor Total Pago: R$ ${String.format("%.2f", item.valor_pago)}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                val kmAbastecimento = item.km_no_abastecimento ?: 0.0
+                                val litrosAbastecimento = item.litros ?: 0.0
+                                val valorPagoSeguro = item.valor_pago ?: 0.0
+                                val consumoSeguro = item.consumo_calculado ?: 0.0
+                                val custoKmSeguro = item.custo_por_km ?: 0.0
 
-                                if (item.consumo_calculado != null && item.consumo_calculado > 0) {
+                                Text(text = "KM no Abastecimento: ${kmAbastecimento.toInt()} km", color = Color.LightGray, fontSize = 13.sp)
+                                Text(text = "Quantidade Injetada: ${String.format("%.2f", litrosAbastecimento)} Litros", color = Color.LightGray, fontSize = 13.sp)
+                                Text(text = "Valor Total Pago: R$ ${String.format("%.2f", valorPagoSeguro)}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+
+                                if (consumoSeguro > 0) {
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -166,7 +171,7 @@ fun HistoricoAbastecimentoScreen(
                                         Column {
                                             Text(text = "MÉDIA DE CONSUMO", fontSize = 9.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
                                             Text(
-                                                text = "${String.format("%.2f", item.consumo_calculado)} km/l",
+                                                text = "${String.format("%.2f", consumoSeguro)} km/l",
                                                 color = Color(0xFF64B5F6),
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 16.sp
@@ -175,7 +180,7 @@ fun HistoricoAbastecimentoScreen(
                                         Column(horizontalAlignment = Alignment.End) {
                                             Text(text = "CUSTO POR KM", fontSize = 9.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
                                             Text(
-                                                text = "R$ ${String.format("%.2f", item.custo_por_km)}",
+                                                text = "R$ ${String.format("%.2f", custoKmSeguro)}",
                                                 color = Color.LightGray,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 14.sp

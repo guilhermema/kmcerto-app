@@ -1,6 +1,5 @@
 package com.guilherme.kmcerto.dashboard
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.guilherme.kmcerto.CriativosCarrossel
 import com.guilherme.kmcerto.login.KmBlack
 import com.guilherme.kmcerto.login.KmRed
 import com.guilherme.kmcerto.model.Veiculo
@@ -68,20 +68,21 @@ fun DashboardScreen(
             }
         }
     ) { padding ->
-        Column(
+        // Mantemos a LazyColumn como raiz do layout para suportar a rolagem fluida
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .background(KmBlack)
         ) {
-            // Header
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF111111))
-                    .padding(16.dp)
-            ) {
-                Column {
+            // 1. HEADER (Item fixo no topo da rolagem)
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF111111))
+                        .padding(16.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -104,68 +105,80 @@ fun DashboardScreen(
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Card resumo
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = KmRed),
-                shape = RoundedCornerShape(12.dp)
-            ) {
+            // 2. CARROSSEL DE ANÚNCIOS (Substituindo o card de resumo antigo)
+            item {
+                CriativosCarrossel()
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            // 3. TÍTULO SEÇÃO DA FROTA + CONTADOR INTEGRADO (BADGE)
+            item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "MINHA FROTA",
+                        fontSize = 13.sp,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Badge compacto indicando a quantidade de veículos atuais
+                    Box(
+                        modifier = Modifier
+                            .background(KmRed, shape = RoundedCornerShape(4.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
                         Text(
                             text = veiculos.size.toString(),
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        Text("Veículos", fontSize = 12.sp, color = Color.White)
                     }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
-            // Lista de veículos
-            Text(
-                text = "MINHA FROTA",
-                fontSize = 12.sp,
-                color = Color.Gray,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-
+            // 4. TRATAMENTO DE ESTADOS E RENDERIZAÇÃO DA LISTA DINÂMICA
             when {
                 carregando -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = KmRed)
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = KmRed)
+                        }
                     }
                 }
                 erro.isNotEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = erro, color = KmRed)
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                            Text(text = erro, color = KmRed)
+                        }
                     }
                 }
                 veiculos.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Nenhum veículo cadastrado", color = Color.Gray)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("Toque no + para adicionar", color = Color.Gray, fontSize = 12.sp)
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("Nenhum veículo cadastrado", color = Color.Gray)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("Toque no + para adicionar", color = Color.Gray, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
                 else -> {
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        items(veiculos) { veiculo ->
-                            VeiculoCard(veiculo = veiculo, onClick = { onVeiculoClick(veiculo) })
-                        }
+                    // Lista dinâmica renderizando os cards dos seus veículos
+                    items(veiculos) { veiculo ->
+                        VeiculoCard(veiculo = veiculo, onClick = { onVeiculoClick(veiculo) })
                     }
                 }
             }

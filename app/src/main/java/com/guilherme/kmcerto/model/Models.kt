@@ -1,5 +1,7 @@
 package com.guilherme.kmcerto.model
 
+import com.google.gson.annotations.SerializedName
+
 data class Usuario(
     val id: String,
     val nome: String,
@@ -52,24 +54,23 @@ data class Manutencao(
     val observacoes: String? = null
 )
 
+// VERSÃO CORRIGIDA E SEGURA CONTRA CRASHES (Apenas uma vez no arquivo)
 data class Abastecimento(
-    val id: String = "",
-    val veiculo_id: String = "",
-    val data: String = "",
-    val km_no_abastecimento: Double = 0.0,
-    val litros: Double = 0.0,
-    val valor_pago: Double = 0.0,
-    val tipo_combustivel: String = "",
-    val consumo_calculado: Double? = null,
-    val custo_por_km: Double? = null
-)
-
-data class AbastecimentoRequest(
-    val data: String,
-    val km_no_abastecimento: Double,
-    val litros: Double,
-    val valor_pago: Double,
-    val tipo_combustivel: String
+    val id: String? = null,
+    @SerializedName("veiculo_id")
+    val veiculoId: String? = null,
+    val data: String? = null,
+    @SerializedName("km_no_abastecimento")
+    val km_no_abastecimento: Double? = 0.0,
+    val litros: Double? = 0.0,
+    @SerializedName("valor_pago")
+    val valor_pago: Double? = 0.0,
+    @SerializedName("tipo_combustivel")
+    val tipo_combustivel: String? = null,
+    @SerializedName("consumo_calculado")
+    val consumo_calculado: Double? = 0.0,
+    @SerializedName("custo_por_km")
+    val custo_por_km: Double? = 0.0
 )
 
 data class DashboardResponse(
@@ -101,4 +102,13 @@ data class ManutencaoRequest(
 data class ManutencaoResponse(
     val manutencoes: List<Manutencao>,
     val totalGasto: Double
+)
+
+// Adicione esta classe no final do seu arquivo Models.kt (junto com os outros data class)
+data class AbastecimentoRequest(
+    @SerializedName("data") val data: String,
+    @SerializedName("km_no_abastecimento") val km_no_abastecimento: Double,
+    @SerializedName("litros") val litros: Double,
+    @SerializedName("valor_pago") val valor_pago: Double,
+    @SerializedName("tipo_combustivel") val tipo_combustivel: String
 )
