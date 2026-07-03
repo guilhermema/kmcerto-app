@@ -9,6 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,8 +23,10 @@ import com.guilherme.kmcerto.model.Abastecimento
 import com.guilherme.kmcerto.model.Veiculo
 import com.guilherme.kmcerto.network.RetrofitClient
 import com.guilherme.kmcerto.network.TokenManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 fun formatarDataIso(dataCrua: String?): String {
     if (dataCrua.isNullOrEmpty()) return "--/--/----"
@@ -48,19 +52,25 @@ fun HistoricoAbastecimentoScreen(
     val scope = rememberCoroutineScope()
 
     fun carregarDadosReais() {
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             try {
                 val token = tokenManager.token.first() ?: ""
                 val response = RetrofitClient.api.getAbastecimentos("Bearer $token", veiculo.id)
-                if (response.isSuccessful) {
-                    abastecimentos = response.body() ?: emptyList()
-                } else {
-                    erro = "Erro ao carregar histórico da API."
+
+                withContext(Dispatchers.Main) {
+                    if (response.isSuccessful) {
+                        abastecimentos = response.body() ?: emptyList()
+                    } else {
+                        erro = "Erro ao carregar histórico da API."
+                    }
+                    carregando = false
                 }
             } catch (e: Exception) {
-                erro = "Falha na conexão com o servidor."
+                withContext(Dispatchers.Main) {
+                    erro = "Falha na conexão com o servidor."
+                    carregando = false
+                }
             }
-            carregando = false
         }
     }
 
